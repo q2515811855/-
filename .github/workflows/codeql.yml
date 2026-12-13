@@ -1,0 +1,90 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    - cron: "23 3 * * 1"   # 每周一 11:23 北京时间
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 按仓库实际情况改：javascript-typescript / python / go / java-kotlin / csharp / cpp / ruby / swift
+        language: ["javascript-typescript", "python"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # 仓库里没有对应语言的源码时跳过，避免 "No source code was seen" 报错
+      - name: Detect source for ${{ matrix.language }}
+        id: detect
+        shell: bash
+        run: |
+          HIT=""
+          case "${{ matrix.language }}" in
+            javascript-typescript)
+              HIT=$(find . -path ./.git -prune -o -type f \( -name '*.js' -o -name '*.jsx' -o -name '*.ts' -o -name '*.tsx' -o -name '*.mjs' -o -name '*.cjs' \) -print -quit)
+              ;;
+            python)
+              HIT=$(find . -path ./.git -prune -o -type f -name '*.py' -print -quit)
+              ;;
+            go)
+              HIT=$(find . -path ./.git -prune -o -type f -name '*.go' -print -quit)
+              ;;
+            java-kotlin)
+              HIT=$(find . -path ./.git -prune -o -type f \( -name '*.java' -o -name '*.kt' \) -print -quit)
+              ;;
+            csharp)
+              HIT=$(find . -path ./.git -prune -o -type f -name '*.cs' -print -quit)
+              ;;
+            cpp)
+              HIT=$(find . -path ./.git -prune -o -type f \( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' \) -print -quit)
+              ;;
+            ruby)
+              HIT=$(find . -path ./.git -prune -o -type f -name '*.rb' -print -quit)
+              ;;
+            swift)
+              HIT=$(find . -path ./.git -prune -o -type f -name '*.swift' -print -quit)
+              ;;
+          esac
+          if [ -n "$HIT" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "发现源码：$HIT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "没有 ${{ matrix.language }} 源码，跳过"
+          fi
+
+      - name: Initialize CodeQL
+        if: steps.detect.outputs.found == 'true'
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          # security-extended 比默认多跑约 40% 规则
+          queries: security-extended
+
+      - name: Autobuild
+        if: steps.detect.outputs.found == 'true'
+        uses: github/codeql-action/autobuild@v4
+
+      - name: Perform CodeQL Analysis
+        if: steps.detect.outputs.found == 'true'
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"

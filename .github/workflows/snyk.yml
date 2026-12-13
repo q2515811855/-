@@ -1,0 +1,70 @@
+name: Snyk
+
+# 前提：仓库 Secrets 里建 SNYK_TOKEN（snyk.io 免费账号 → Account Settings → Auth Token）。
+# 没配 token 时自动跳过，不会把 CI 跑红。
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  schedule:
+    - cron: "0 4 * * 2"   # 每周二 12:00 北京时间
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  snyk-node:
+    runs-on: ubuntu-latest
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Skip notice
+        if: env.SNYK_TOKEN == ''
+        run: echo "SNYK_TOKEN 未配置，跳过 Snyk 扫描"
+
+      - name: Run Snyk (npm)
+        if: env.SNYK_TOKEN != ''
+        uses: snyk/actions/node@v1
+        continue-on-error: true          # 有漏洞也别把 CI 卡死
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --severity-threshold=high --sarif-file-output=snyk-node.sarif
+
+      - name: Upload result to Code Scanning
+        if: env.SNYK_TOKEN != '' && hashFiles('snyk-node.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: snyk-node.sarif
+          category: snyk-node
+
+  snyk-python:
+    runs-on: ubuntu-latest
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Skip notice
+        if: env.SNYK_TOKEN == ''
+        run: echo "SNYK_TOKEN 未配置，跳过 Snyk 扫描"
+
+      - name: Run Snyk (pip)
+        if: env.SNYK_TOKEN != ''
+        uses: snyk/actions/python@v1
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --severity-threshold=high --sarif-file-output=snyk-python.sarif
+
+      - name: Upload result to Code Scanning
+        if: env.SNYK_TOKEN != '' && hashFiles('snyk-python.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: snyk-python.sarif
+          category: snyk-python

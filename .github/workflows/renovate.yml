@@ -1,0 +1,46 @@
+name: Renovate
+
+# 自托管模式：不需要在网页上装 Renovate App，只用 Action 跑。
+# 前提：仓库 Settings → Secrets 里建 RENOVATE_TOKEN（classic PAT，勾 repo + workflow）。
+# 为什么不直接用 GITHUB_TOKEN：用它开出来的 PR 不会触发其它 workflow，CI 不会跑。
+
+on:
+  schedule:
+    - cron: "0 22 * * 0"   # 每周一 06:00 北京时间
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - "renovate.json"
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    env:
+      RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Skip notice
+        if: env.RENOVATE_TOKEN == ''
+        run: echo "RENOVATE_TOKEN 未配置，跳过 Renovate"
+
+      - name: Self-hosted Renovate
+        if: env.RENOVATE_TOKEN != ''
+        uses: renovatebot/github-action@v48.0.2
+        with:
+          token: ${{ secrets.RENOVATE_TOKEN }}
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_ONBOARDING: "false"
+          LOG_LEVEL: "info"
