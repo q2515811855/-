@@ -9,6 +9,7 @@ on:
   pull_request:
   schedule:
     - cron: "0 4 * * 2"   # 每周二 12:00 北京时间
+  workflow_dispatch:
 
 permissions:
   contents: read
