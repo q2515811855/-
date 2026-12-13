@@ -10,6 +10,11 @@ GitHub 依赖与安全自动化配置集合。放进任何仓库的根目录即�
 | `.github/workflows/renovate.yml` | 自托管 Renovate，不装 App | `RENOVATE_TOKEN` |
 | `.github/workflows/snyk.yml` | 依赖漏洞扫描 + SARIF 上报 | `SNYK_TOKEN` |
 | `renovate.json` | Renovate 规则 | — |
+| `templates/dependabot.full.yml` | 完整版 Dependabot 模板（npm / pip / gomod / docker） | 无 |
+
+> 本仓库自身的 `.github/dependabot.yml` 只启用 `github-actions`，因为这里没有
+> `package.json` / `requirements.txt` / `Dockerfile`，留着其它 ecosystem 会空跑报错。
+> 目标仓库要全量配置，就把 `templates/dependabot.full.yml` 复制过去。
 
 ## 用法
 

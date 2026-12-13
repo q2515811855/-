@@ -1,8 +1,12 @@
 version: 2
 
+# 本仓库只有 workflow 文件，没有 package.json / requirements.txt / Dockerfile，
+# 所以只让 Dependabot 管 Actions 自身的版本，避免空跑报 "Dependency file not found"。
+#
+# 需要 npm / pip / gomod / docker 的完整配置：
+#   见 templates/dependabot.full.yml，复制到目标仓库的 .github/dependabot.yml 即可。
 updates:
-  # ---- JavaScript / TypeScript ----
-  - package-ecosystem: "npm"
+  - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
@@ -11,48 +15,8 @@ updates:
       timezone: "Asia/Shanghai"
     open-pull-requests-limit: 5
     commit-message:
-      prefix: "chore(deps)"
-      prefix-development: "chore(deps-dev)"
-    groups:
-      minor-and-patch:
-        applies-to: version-updates
-        update-types:
-          - "minor"
-          - "patch"
-    ignore:
-      - dependency-name: "*"
-        update-types:
-          - "version-update:semver-major"
-
-  # ---- Python ----
-  - package-ecosystem: "pip"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-      timezone: "Asia/Shanghai"
-    open-pull-requests-limit: 5
-    groups:
-      python-minor-patch:
-        applies-to: version-updates
-        update-types:
-          - "minor"
-          - "patch"
-
-  # ---- Actions 自身 ----
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
+      prefix: "chore(actions)"
     groups:
       github-actions:
         patterns:
           - "*"
-
-  # ---- Docker ----
-  - package-ecosystem: "docker"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 3
